@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شبیه‌ساز حرکت ماشین و کامیون</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#dce2ea;--card:#fff;--bg:#f4f6fa;--blue:#2878d0;--orange:#d58a24;--green:#23966b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+main{max-width:980px;margin:24px auto;padding:0 16px 36px}
+header{margin-bottom:18px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 6px}p{margin:4px 0;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #1720330a}
+.panel h2{font-size:18px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px}
+canvas{width:100%;height:auto;display:block}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.big{font-size:25px;font-weight:700;font-variant-numeric:tabular-nums}
+button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 16px;border-radius:9px;font:inherit;cursor:pointer}
+button.primary{background:#1d65b5;color:white;border-color:#1d65b5}
+button:hover{filter:brightness(.97)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:#f7f9fc;border-radius:10px;padding:10px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:16px;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:6px 0 10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:5px}
+input[type=range]{width:100%;accent-color:#2878d0;cursor:pointer}
+.range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.formula{direction:ltr;text-align:center;font-family:Arial,sans-serif;background:#f7f9fc;padding:9px;border-radius:8px;margin-top:8px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:600px){main{margin:12px auto;padding:0 10px 24px}.panel{padding:12px}.stats{grid-template-columns:1fr}.big{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>شبیه‌ساز حرکت ماشین و کامیون</h1>
+<p>زمان را تغییر دهید یا پخش را بزنید تا حرکت دو وسیله و نمودارها را هم‌زمان بررسی کنید.</p>
+</header>
+
+<section class="panel">
+ <div class="topline">
+  <div><div class="muted">زمان شبیه‌سازی</div><div class="big" id="time">۰٫۰۰ ثانیه</div></div>
+  <div><button class="primary" id="play">▶ شروع</button> <button id="reset">↺ شروع مجدد</button></div>
+ </div>
+ <div class="stats">
+  <div class="stat"><span>مکان ماشین</span><strong id="carx">۰ متر</strong></div>
+  <div class="stat"><span>مکان کامیون</span><strong id="truckx">۰ متر</strong></div>
+  <div class="stat"><span>فاصله دو وسیله</span><strong id="gap">۰ متر</strong></div>
+ </div>
+</section>
+
+<section class="panel">
+<h2>۱. حرکت روی محور مکان</h2>
+<p class="muted">هر دو وسیله از مبدأ و در یک جهت حرکت می‌کنند.</p>
+<canvas id="road" width="900" height="180" aria-label="نمایش حرکت ماشین و کامیون روی جاده"></canvas>
+</section>
+
+<section class="panel">
+<h2>۲. نمودار مکان–زمان</h2>
+<div class="legend"><span><i class="dot" style="background:#2878d0"></i>ماشین: x = t²</span><span><i class="dot" style="background:#d58a24"></i>کامیون: x = 5t</span></div>
+<canvas id="position" width="900" height="340" aria-label="نمودار مکان بر حسب زمان"></canvas>
+<p class="muted">نقطه متحرک روی هر منحنی، مکان همان وسیله را در زمان انتخاب‌شده نشان می‌دهد.</p>
+</section>
+
+<section class="panel">
+<h2>۳. نمودار فاصلهٔ بین دو وسیله–زمان</h2>
+<p class="muted">فاصله برابر قدرمطلق اختلاف مکان‌هاست؛ بنابراین هیچ‌گاه منفی نمی‌شود.</p>
+<canvas id="distance" width="900" height="300" aria-label="نمودار فاصله دو وسیله بر حسب زمان"></canvas>
+<div class="formula">d(t) = |5t − t²|</div>
+</section>
+
+<section class="panel">
+<div class="topline"><h2>۴. تغییر زمان</h2><strong id="sliderLabel">۰٫۰۰ ثانیه</strong></div>
+<input id="slider" type="range" min="0" max="10" step="0.01" value="0">
+<div class="range-labels"><span>۰ ثانیه</span><span>۵ ثانیه (سبقت)</span><span>۱۰ ثانیه</span></div>
+</section>
+
+<section class="panel">
+<h2>راهنمای مدل فیزیکی</h2>
+<p>ماشین از سکون با شتاب ثابت ۲ متر بر مجذور ثانیه حرکت می‌کند و کامیون با سرعت ثابت ۵ متر بر ثانیه حرکت می‌کند.</p>
+<div class="formula">x<sub>ماشین</sub> = t² &nbsp;&nbsp;&nbsp; x<sub>کامیون</sub> = 5t</div>
+<p>در ثانیهٔ پنجم، دو وسیله هم‌مکان می‌شوند. پیش از آن کامیون جلوتر است و پس از آن ماشین از کامیون سبقت می‌گیرد.</p>
+</section>
+<footer>شبیه‌ساز آموزشی حرکت — قابل استفاده در رایانه و تلفن همراه</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), road=$('road'),pos=$('position'),dist=$('distance');
+const cr=road.getContext('2d'),cp=pos.getContext('2d'),cd=dist.getContext('2d');
+const W=900,MAXT=10,MAXX=105,MAXD=52,blue='#2878d0',orange='#d58a24',green='#23966b',grid='#9aa4b2';
+let t=0,playing=false,last=0,raf=0;
+const fa=n=>new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
+const car=x=>x*x,truck=x=>5*x,gap=x=>Math.abs(car(x)-truck(x));
+function axes(c,h,ymax,ylabel){
+ c.clearRect(0,0,W,h);c.font='13px Tahoma,Arial';const L=65,R=20,Top=18,B=43,pw=W-L-R,ph=h-Top-B;
+ c.strokeStyle=grid;c.globalAlpha=.35;
+ for(let i=0;i<=5;i++){let x=L+pw*i/5;c.beginPath();c.moveTo(x,Top);c.lineTo(x,Top+ph);c.stroke();c.fillStyle='#667085';c.fillText(fa(i*2),x-8,Top+ph+22)}
+ for(let i=0;i<=4;i++){let y=Top+ph-ph*i/4;c.beginPath();c.moveTo(L,y);c.lineTo(L+pw,y);c.stroke();c.fillStyle='#667085';c.fillText(fa(ymax*i/4),8,y+5)}
+ c.globalAlpha=1;c.strokeStyle='#344054';c.beginPath();c.moveTo(L,Top);c.lineTo(L,Top+ph);c.lineTo(L+pw,Top+ph);c.stroke();
+ c.fillStyle='#344054';c.fillText('زمان (ثانیه)',L+pw/2-35,h-7);c.save();c.translate(16,Top+ph/2);c.rotate(-Math.PI/2);c.fillText(ylabel,-35,0);c.restore();
+ return{L,Top,pw,ph,X:x=>L+x/MAXT*pw,Y:y=>Top+ph-y/ymax*ph};
+}
+function drawRoad(){
+ cr.clearRect(0,0,900,180);const left=65,right=850,y=88,scale=(right-left)/MAXX;
+ cr.strokeStyle='#98a2b3';cr.lineWidth=2;cr.beginPath();cr.moveTo(left,y);cr.lineTo(right,y);cr.stroke();
+ cr.setLineDash([9,8]);cr.beginPath();cr.moveTo(left,y+23);cr.lineTo(right,y+23);cr.stroke();cr.setLineDash([]);
+ cr.font='12px Tahoma';cr.fillStyle='#667085';
+ for(let x=0;x<=100;x+=20){let px=left+x*scale;cr.beginPath();cr.moveTo(px,y-6);cr.lineTo(px,y+6);cr.stroke();cr.fillText(fa(x)+' متر',px-16,y+48)}
+ function vehicle(x,yy,color,label,width){let px=left+x*scale;cr.fillStyle=color;cr.beginPath();cr.roundRect(px-width/2,yy-11,width,19,5);cr.fill();cr.beginPath();cr.arc(px-width/3,yy+9,5,0,Math.PI*2);cr.arc(px+width/3,yy+9,5,0,Math.PI*2);cr.fill();cr.fillStyle='#172033';cr.fillText(label,px-22,yy-19)}
+ vehicle(truck(t),48,orange,'کامیون',44);vehicle(car(t),126,blue,'ماشین',38);
+ cr.fillStyle='#344054';cr.fillText('مبدأ',left-18,160);
+}
+function drawPosition(){
+ const a=axes(cp,340,MAXX,'مکان (متر)');
+ function curve(fn,color){cp.strokeStyle=color;cp.lineWidth=3;cp.beginPath();for(let i=0;i<=500;i++){let q=i/50,x=a.X(q),y=a.Y(fn(q));if(i===0)cp.moveTo(x,y);else cp.lineTo(x,y)}cp.stroke()}
+ curve(car,blue);curve(truck,orange);
+ function mark(fn,color){cp.fillStyle=color;cp.beginPath();cp.arc(a.X(t),a.Y(fn(t)),7,0,Math.PI*2);cp.fill()}
+ mark(car,blue);mark(truck,orange);
+ cp.strokeStyle='#667085';cp.setLineDash([5,5]);cp.beginPath();cp.moveTo(a.X(t),a.Top);cp.lineTo(a.X(t),a.Top+a.ph);cp.stroke();cp.setLineDash([]);
+}
+function drawDistance(){
+ const a=axes(cd,300,MAXD,'فاصله (متر)');cd.strokeStyle=green;cd.lineWidth=3;cd.beginPath();
+ for(let i=0;i<=500;i++){let q=i/50,x=a.X(q),y=a.Y(gap(q));if(i===0)cd.moveTo(x,y);else cd.lineTo(x,y)}cd.stroke();
+ cd.fillStyle=green;cd.beginPath();cd.arc(a.X(t),a.Y(gap(t)),7,0,Math.PI*2);cd.fill();
+ cd.strokeStyle='#667085';cd.setLineDash([5,5]);cd.beginPath();cd.moveTo(a.X(t),a.Top);cd.lineTo(a.X(t),a.Top+a.ph);cd.stroke();cd.setLineDash([]);
+}
+function render(){
+ $('time').textContent=fa(t)+' ثانیه';$('sliderLabel').textContent=fa(t)+' ثانیه';
+ $('carx').textContent=fa(car(t))+' متر';$('truckx').textContent=fa(truck(t))+' متر';$('gap').textContent=fa(gap(t))+' متر';
+ $('slider').value=t;drawRoad();drawPosition();drawDistance();
+}
+function tick(now){if(!playing)return;if(!last)last=now;t=Math.min(10,t+(now-last)/1000*.8);last=now;render();if(t>=10){playing=false;$('play').textContent='▶ شروع';last=0;return}raf=requestAnimationFrame(tick)}
+$('slider').addEventListener('input',e=>{playing=false;cancelAnimationFrame(raf);last=0;$('play').textContent='▶ شروع';t=Number(e.target.value);render()});
+$('play').addEventListener('click',()=>{if(playing){playing=false;cancelAnimationFrame(raf);last=0;$('play').textContent='▶ ادامه'}else{if(t>=10)t=0;playing=true;$('play').textContent='Ⅱ توقف';last=0;raf=requestAnimationFrame(tick);render()}});
+$('reset').addEventListener('click',()=>{playing=false;cancelAnimationFrame(raf);last=0;t=0;$('play').textContent='▶ شروع';render()});
+render();
+})();
+</script>
+</body>
+</html>
