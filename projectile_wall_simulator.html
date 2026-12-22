@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایشگاه پرتابه و دیوار</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1726;--panel:#17243a;--edge:#354761;--txt:#edf4ff;--muted:#a9bad1;--blue:#70b7ff;--green:#57d6a0;--gold:#ffbf69;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:var(--bg);color:var(--txt);font-family:Tahoma,Arial,sans-serif}
+main{max-width:1180px;margin:auto}h1{font-size:22px;margin:0 0 7px}header p{color:var(--muted);line-height:1.8;margin:0 0 16px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px}.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:15px}
+.control{margin:0 0 20px}.control label{display:flex;justify-content:space-between;margin-bottom:8px;font-size:14px}.control output{color:var(--blue);font-weight:bold;direction:ltr}
+input{width:100%;accent-color:var(--blue)}.presets{display:flex;gap:7px;flex-wrap:wrap}.presets button{background:#243651;border:1px solid var(--edge);color:var(--txt);padding:8px 10px;border-radius:8px;cursor:pointer}
+canvas{display:block;width:100%;height:auto;background:#0b1422;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stat{background:#101b2c;border:1px solid var(--edge);border-radius:9px;padding:10px}.stat small{display:block;color:var(--muted);margin-bottom:5px}.stat strong{direction:ltr;display:block;font-size:15px}
+.status{background:#101b2c;border:1px solid var(--edge);border-radius:10px;padding:12px;line-height:1.9;margin-top:12px}.status b{color:var(--green)}.status.bad b{color:var(--red)}.status.warn b{color:var(--gold)}
+.note{font-size:12px;color:var(--muted);line-height:1.8;margin-top:15px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><main>
+<header><h1>شبیه‌ساز پرتابه و عبور از دیوار</h1><p>مقیاس محورها ثابت است؛ بنابراین اندازه و جای دیوار فقط با تغییر فاصله و ارتفاع واقعی آن عوض می‌شود، نه با تغییر سرعت پرتابه.</p></header>
+<div class="layout">
+<section class="panel">
+ <div class="control"><label>سرعت اولیه <output id="vVal"></output></label><input id="v" type="range" min="5" max="60" step="1" value="30"></div>
+ <div class="control"><label>فاصلهٔ دیوار <output id="dVal"></output></label><input id="d" type="range" min="5" max="60" step="1" value="30"></div>
+ <div class="control"><label>ارتفاع دیوار <output id="hVal"></output></label><input id="h" type="range" min="2" max="70" step="1" value="30"></div>
+ <div class="presets"><button data-case="pos">Δ مثبت</button><button data-case="zero">Δ صفر</button><button data-case="neg">Δ منفی</button></div>
+ <div class="note">گرانش ثابت و برابر 10 m/s² است. محدودهٔ ثابت نمودار: x از 0 تا 360 متر و y از 0 تا 180 متر؛ این محدوده کل بازهٔ مسیرها را برای سرعت‌های قابل انتخاب پوشش می‌دهد. هر دو محور در تمام مدت با یک مقیاس طولی یکسان رسم می‌شوند.</div>
+</section>
+<section class="panel">
+ <canvas id="cv" width="1000" height="590"></canvas>
+ <div class="stats">
+  <div class="stat"><small>ممیّز Δ</small><strong id="disc">—</strong></div>
+  <div class="stat"><small>بیشینهٔ ارتفاع در x=d</small><strong id="maxAtWall">—</strong></div>
+  <div class="stat"><small>زاویه(های) مرزی</small><strong id="angles">—</strong></div>
+ </div>
+ <div id="message" class="status"></div>
+</section></div></main>
+<script>
+const $=s=>document.getElementById(s),g=10;
+const fmt=(x,n=2)=>Number(x).toFixed(n);
+function update(){
+ const v=+$('v').value,d=+$('d').value,h=+$('h').value;
+ $('vVal').textContent=v+' m/s';$('dVal').textContent=d+' m';$('hVal').textContent=h+' m';
+ // At x=d: a u² - d u + (h+a) <= 0, u=tan(theta), a=g d²/(2v²)
+ const a=g*d*d/(2*v*v),b=-d,c=h+a,D=b*b-4*a*c;
+ const ymax=v*v/(2*g)-g*d*d/(2*v*v);
+ $('disc').textContent=fmt(D,1)+' m²';$('maxAtWall').textContent=fmt(ymax,2)+' m';
+ const cv=$('cv'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+ ctx.clearRect(0,0,W,H);
+ // Fixed, equal physical scale on both axes: 360 m horizontally and 180 m vertically.
+ const L=68,R=24,T=24,B=58,scale=2.48;
+ const X=x=>L+x*scale,Y=y=>H-B-y*scale;
+ const xEnd=(W-L-R)/scale,yEnd=(H-T-B)/scale;
+ ctx.font='14px Tahoma';ctx.lineWidth=1;ctx.strokeStyle='#25364d';ctx.fillStyle='#a9bad1';
+ for(let x=0;x<=360;x+=30){ctx.beginPath();ctx.moveTo(X(x),T);ctx.lineTo(X(x),H-B);ctx.stroke();ctx.fillText(String(x),X(x)-10,H-B+24)}
+ for(let y=0;y<=180;y+=15){ctx.beginPath();ctx.moveTo(L,Y(y));ctx.lineTo(W-R,Y(y));ctx.stroke();ctx.fillText(String(y),18,Y(y)+5)}
+ ctx.strokeStyle='#d5e1f3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(W-R,Y(0));ctx.moveTo(L,T);ctx.lineTo(L,Y(0));ctx.stroke();
+ ctx.fillStyle='#d5e1f3';ctx.fillText('x (m)',W-65,H-15);ctx.fillText('y (m)',18,18);
+ // ground and wall use the same physical scale as the trajectories
+ ctx.strokeStyle='#d5e1f3';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(xEnd),Y(0));ctx.stroke();
+ ctx.strokeStyle='#ffbf69';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(X(d),Y(0));ctx.lineTo(X(d),Y(h));ctx.stroke();
+ ctx.fillStyle='#ffbf69';ctx.font='bold 15px Tahoma';ctx.fillText('دیوار',X(d)+10,Y(h)-8);ctx.fillText('H='+h+' m',X(d)+12,Y(h/2));
+ function trajectory(theta,color,width=3,stopAtWall=false){
+   const rad=theta*Math.PI/180,vx=v*Math.cos(rad),vy=v*Math.sin(rad);
+   const flight=2*vy/g,tw=d/vx,yd=vy*tw-.5*g*tw*tw;
+   const reachesWall=tw<=flight && tw<=xEnd/vx && yd>=0;
+   let tEnd=Math.min(flight,xEnd/vx);
+   // In the impossible case, stop the illustrative path at the wall if it reaches it.
+   if(stopAtWall && reachesWall)tEnd=tw;
+   ctx.beginPath();let started=false;
+   for(let i=0;i<=500;i++){let t=tEnd*i/500,x=vx*t,y=vy*t-.5*g*t*t;
+     if(y<0)continue;const px=X(x),py=Y(y);
+     if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py);
+   }
+   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+   if(reachesWall){
+     ctx.fillStyle=color;ctx.beginPath();ctx.arc(X(d),Y(yd),5,0,Math.PI*2);ctx.fill();
+   }
+   return {reachesWall,impactHeight:yd};
+ }
+ const msg=$('message');msg.className='status';
+ if(D>1e-7){
+   const u1=(-b-Math.sqrt(D))/(2*a),u2=(-b+Math.sqrt(D))/(2*a);
+   const t1=Math.atan(u1)*180/Math.PI,t2=Math.atan(u2)*180/Math.PI;
+   $('angles').textContent=fmt(t1,2)+'° تا '+fmt(t2,2)+'°';
+   trajectory(t1,'#70b7ff',3);trajectory(t2,'#57d6a0',3);
+   msg.innerHTML='<b>Δ مثبت؛ دو زاویهٔ مرزی.</b><br>هر دو مسیر مرزی از گوشهٔ بالایی دیوار می‌گذرند. زاویه‌های بین این دو مقدار نیز از دیوار عبور می‌کنند؛ برای خلوت ماندن شکل، فقط دو مسیر مرزی رسم شده‌اند.';
+ }else if(Math.abs(D)<=1e-7){
+   const theta=Math.atan(v*v/(g*d))*180/Math.PI;
+   $('angles').textContent=fmt(theta,2)+'°';
+   trajectory(theta,'#57d6a0',4);
+   msg.innerHTML='<b>Δ صفر؛ یک زاویهٔ مرزی.</b><br>مسیر در محل دیوار دقیقاً به گوشهٔ بالایی آن می‌رسد. قلهٔ مسیر لزوماً روی دیوار نیست.';
+ }else{
+   $('angles').textContent='مرزی ندارد؛ نمونه 45°';
+   msg.className='status bad';
+   const sample=trajectory(45,'#ff7777',4,true);
+   const detail=sample.reachesWall
+     ? 'مسیر نمونه با زاویهٔ 45° در ارتفاع '+fmt(sample.impactHeight,2)+' متر به بدنهٔ دیوار برخورد می‌کند.'
+     : 'مسیر نمونه با زاویهٔ 45° پیش از رسیدن به دیوار به زمین می‌رسد.';
+   msg.innerHTML='<b>Δ منفی؛ عبور ممکن نیست.</b><br>بیشترین ارتفاع قابل دستیابی در محل دیوار '+fmt(ymax,2)+' متر است که از ارتفاع دیوار کمتر است. '+detail+'<br>خط قرمز فقط یک مسیر نمونه است، نه مسیر بهینه.';
+ }
+}
+['v','d','h'].forEach(id=>$(id).addEventListener('input',update));
+document.querySelectorAll('[data-case]').forEach(btn=>btn.addEventListener('click',()=>{
+ $('v').value=30;$('d').value=30;
+ $('h').value=btn.dataset.case==='pos'?30:btn.dataset.case==='zero'?40:50;update();
+}));
+update();
+</script></body></html>
