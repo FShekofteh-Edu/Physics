@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>آزمایشگاه شبیه‌سازی فیزیک</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #172033;
+      --muted: #5c677d;
+      --accent: #2457c5;
+      --accent-soft: #eaf0ff;
+      --border: #e1e7f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 40px 18px;
+      background: linear-gradient(145deg, #eef3ff 0%, var(--bg) 48%, #f8fafc 100%);
+      color: var(--ink);
+      font-family: Tahoma, Arial, sans-serif;
+      line-height: 1.9;
+    }
+    main { width: min(780px, 100%); margin: 0 auto; }
+    .intro, .sim-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(24, 43, 82, 0.06);
+    }
+    .intro { padding: 30px 28px; margin-bottom: 24px; }
+    .eyebrow { color: var(--accent); font-size: 0.9rem; font-weight: bold; }
+    h1 { margin: 8px 0 12px; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.5; }
+    .intro p { margin: 0; color: var(--muted); }
+    h2 { font-size: 1.2rem; margin: 0 0 14px; }
+    .sim-list { display: grid; gap: 14px; }
+    .sim-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 19px 21px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    }
+    .sim-card:hover {
+      transform: translateY(-2px);
+      border-color: #b8c9f5;
+      box-shadow: 0 14px 32px rgba(36, 87, 197, 0.10);
+    }
+    .sim-card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+    .sim-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+    .arrow {
+      flex: 0 0 42px;
+      width: 42px; height: 42px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 1.35rem;
+    }
+    footer { text-align: center; color: #788397; font-size: .82rem; margin-top: 28px; }
+    @media (max-width: 520px) {
+      body { padding: 22px 13px; }
+      .intro { padding: 23px 19px; }
+      .sim-card { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="intro">
+      <div class="eyebrow">شبیه‌سازی تعاملی فیزیک</div>
+      <h1>به مجموعه شبیه‌سازهای فیزیک خوش آمدید</h1>
+      <p>
+        در این صفحه می‌توانید شبیه‌سازهای تعاملیِ مسائل مختلف فیزیک را پیدا کنید.
+        هر شبیه‌ساز برای بررسی تصویری یک مسئله و مشاهدهٔ تأثیر کمیت‌های فیزیکی طراحی شده است.
+        برای ورود به شبیه‌ساز موردنظر، روی عنوان آن کلیک کنید.
+        با اضافه‌شدن شبیه‌سازهای جدید، پیوند آن‌ها نیز در این فهرست قرار می‌گیرد.
+      </p>
+    </section>
+
+    <section aria-labelledby="simulations-heading">
+      <h2 id="simulations-heading">فهرست شبیه‌سازها</h2>
+      <div class="sim-list">
+        <a class="sim-card" href="car_truck_simulator.html">
+          <div>
+            <h3>شبیه‌ساز حرکت ماشین و کامیون</h3>
+            <p>ورود به شبیه‌ساز مسئلهٔ ماشین و کامیون</p>
+          </div>
+          <span class="arrow" aria-hidden="true">←</span>
+        </a>
+
+        <a class="sim-card" href="two_boats_simulator.html">
+          <div>
+            <h3>شبیه‌ساز حرکت دو قایق در رودخانه</h3>
+            <p>ورود به شبیه‌ساز مسئلهٔ حرکت قایق‌ها و جریان آب</p>
+          </div>
+          <span class="arrow" aria-hidden="true">←</span>
+        </a>
+      </div>
+    </section>
+
+    <footer>برای افزودن شبیه‌ساز جدید، یک پیوند تازه به فهرست بالا اضافه کنید.</footer>
+  </main>
+</body>
+</html>
