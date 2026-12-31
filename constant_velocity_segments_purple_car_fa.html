@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شبیه‌ساز حرکت با سرعت ثابت در بازه‌ها</title>
+<style>
+:root{
+ --navy:#173149;--ink:#203448;--muted:#64788b;--line:#dce4eb;--bg:#f3f6f9;
+ --blue:#236eaa;--orange:#d17a1c;--green:#19845e;--red:#c44b46;--card:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif}
+.wrap{max-width:1220px;margin:0 auto;padding:20px 18px 34px}
+header{background:var(--navy);color:#fff;border-radius:15px;padding:20px 23px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 7px}
+header p{margin:0;color:#d6e2eb;font-size:13px;line-height:1.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px;box-shadow:0 3px 12px #1a344b08;margin-bottom:13px}
+.section-title{font-size:15px;font-weight:700;margin:0 0 11px}
+.eq{direction:ltr;text-align:center;font:21px Cambria,serif;background:#eef4f8;border:1px solid #dbe5ed;padding:12px;border-radius:9px;margin-bottom:8px}
+.subeq{direction:ltr;text-align:center;font:15px Cambria,serif;color:#536a7d}
+.explain{font-size:12px;line-height:1.8;color:var(--muted);margin:9px 0 0}
+.presets{display:flex;flex-wrap:wrap;gap:7px}
+button{font:inherit;cursor:pointer;border:1px solid #cbd7e1;background:#f7fafc;color:#31495e;border-radius:8px;padding:8px 11px;font-size:12px}
+button:hover{background:#edf3f8}
+button.active,.primary{background:#173e5c;color:white;border-color:#173e5c}
+.main{display:grid;grid-template-columns:330px 1fr;gap:13px;align-items:start}
+.controls h2,.plots h2{font-size:15px;margin:0 0 10px}
+.controls{position:sticky;top:10px}
+.x0row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+input[type=number]{width:78px;border:1px solid #cbd7e1;border-radius:7px;padding:6px;text-align:center;direction:ltr;font:13px Cambria,serif;color:var(--ink)}
+.segments{display:grid;gap:8px}
+.segment{border:1px solid #e2e9ef;border-radius:9px;padding:9px}
+.seghead{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.seghead strong{font-size:12px}
+.badge{font-size:10px;color:var(--muted);background:#f0f4f7;border-radius:20px;padding:3px 7px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.fields label{display:block;font-size:10px;color:var(--muted);margin-bottom:3px}
+.fields input{width:100%}
+.segfoot{font-size:10px;color:#718397;margin-top:6px;line-height:1.5}
+.buttons{display:flex;gap:7px;margin-top:11px}
+.buttons button{flex:1}
+.plots{min-width:0}
+.chart{border:1px solid #e2e9ef;border-radius:10px;padding:9px 11px 4px;margin-bottom:10px}
+.charthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.charthead strong{font-size:13px}
+.charthead span{direction:ltr;font:13px Cambria,serif;color:var(--muted)}
+canvas{display:block;width:100%;height:190px}
+.motion{margin:13px 0}
+.motiontop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.motiontop strong{font-size:14px}
+.motiontop .badge{font-size:11px}
+.ruler-viewport{direction:ltr;overflow-x:auto;overflow-y:hidden;margin-top:8px;border:1px solid #e3eaf0;border-radius:10px;background:linear-gradient(180deg,#fbfcfe,#f4f7fa);scrollbar-color:#bccbd8 #edf2f6;scrollbar-width:thin}
+.ruler-inner{height:132px;position:relative;margin:0 auto}
+.axisline{position:absolute;left:0;right:0;bottom:35px;height:2px;background:#8ea1b2}
+.tick{position:absolute;bottom:26px;height:12px;border-left:1px solid #8599aa;transform:translateX(-50%)}
+.tick.major{height:19px;border-left:1.5px solid #536b80}
+.tick-label{position:absolute;bottom:5px;transform:translateX(-50%);font:11px Cambria,serif;color:#52677a;white-space:nowrap}
+.car{position:absolute;width:86px;height:54px;bottom:35px;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 3px 3px #4a2a7a33);pointer-events:none}
+.car svg{width:100%;height:100%;overflow:visible;display:block}
+.car.reverse{transform:translateX(-50%) scaleX(-1)}
+.car .body{fill:#7950b6}
+.car .roof{fill:#68419f}
+.car .glass{fill:#d9e9f5;stroke:#4c3476;stroke-width:1.3}
+.car .wheel{fill:#273344;stroke:#f1f4f8;stroke-width:2}
+.car .hub{fill:#aab7c5}
+.car .lamp{fill:#ffe49b}
+.scrubrow{display:flex;align-items:center;gap:9px;margin-top:10px}
+.scrubrow input{flex:1;accent-color:var(--blue)}
+.scrubrow output{font:12px Cambria,serif;direction:ltr;min-width:78px;text-align:left}
+.readout{direction:ltr;text-align:center;font:13px Cambria,serif;color:#38536a;line-height:1.8;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-top:11px}
+th,td{border-bottom:1px solid #e8edf2;padding:7px 5px;text-align:center}
+th{color:#5d7285;background:#f7f9fb;font-weight:600}
+.ltr{direction:ltr;font-family:Cambria,serif}
+.warning{border-right:3px solid #d29a35;background:#fffaf0;padding:9px 11px;border-radius:7px;color:#6a5834;font-size:11px;line-height:1.8;margin-top:10px}
+@media(max-width:850px){.main{grid-template-columns:1fr}.controls{position:static}.wrap{padding:12px 10px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>شبیه‌ساز حرکت با سرعت ثابت در هر بازه</h1>
+ <p>حرکت یک‌بعدی را به چند بازه تقسیم کن. در هر بازه سرعت ثابت است؛ سرعت می‌تواند مثبت، منفی یا صفر باشد. نمودارهای مکان، سرعت و شتاب و حرکت متحرک را هم‌زمان بررسی کن.</p>
+</header>
+
+<section class="card">
+ <div class="section-title">مدل ریاضی</div>
+ <div class="eq">x(t) = xᵢ + vᵢ (t − tᵢ) &nbsp;&nbsp; در هر بازه</div>
+ <div class="subeq">v(t) = vᵢ &nbsp;&nbsp; , &nbsp;&nbsp; a(t) = 0</div>
+ <p class="explain">در این شبیه‌ساز، سرعت هر بازه ثابت است؛ اما مقدار یا علامت سرعت می‌تواند در مرز دو بازه تغییر کند. علامت سرعت جهت حرکت را نشان می‌دهد و |v| تندی جسم است.</p>
+</section>
+
+<section class="card">
+ <div class="section-title">انتخاب الگوی حرکت</div>
+ <div class="presets" id="presets">
+  <button data-preset="0" class="active">۱. سکون</button>
+  <button data-preset="1">۲. سرعت ثابت مثبت</button>
+  <button data-preset="2">۳. سرعت ثابت منفی</button>
+  <button data-preset="3">۴. تندتر شدن</button>
+  <button data-preset="4">۵. کندتر شدن تا توقف</button>
+  <button data-preset="5">۶. حرکت، توقف، حرکت</button>
+  <button data-preset="6">۷. توقف و بازگشت</button>
+  <button data-preset="7">۸. تغییر جهت بدون توقف زمانی</button>
+ </div>
+</section>
+
+<section class="card motion">
+ <div class="motiontop">
+  <strong>نمایش حرکت اتومبیل روی محور مکان</strong>
+  <span class="badge">هر فاصلهٔ بین دو تیک متوالی = ۱ متر</span>
+ </div>
+ <div class="ruler-viewport" id="rulerViewport" dir="ltr">
+  <div class="ruler-inner" id="rulerInner">
+   <div class="axisline"></div>
+   <div id="ticks"></div>
+   <div class="car" id="car" aria-label="اتومبیل متحرک">
+    <svg viewBox="0 0 100 60" role="img" aria-hidden="true">
+     <ellipse class="wheel" cx="27" cy="48" rx="9" ry="9"/><ellipse class="hub" cx="27" cy="48" rx="3.5" ry="3.5"/>
+     <ellipse class="wheel" cx="73" cy="48" rx="9" ry="9"/><ellipse class="hub" cx="73" cy="48" rx="3.5" ry="3.5"/>
+     <path class="body" d="M7 39 L12 28 Q14 24 21 23 L31 11 Q34 7 41 7 L64 7 Q70 7 74 13 L84 25 Q91 27 94 33 L96 42 Q96 46 91 47 L84 47 Q82 36 73 36 Q63 36 62 47 L38 47 Q36 36 27 36 Q17 36 17 47 L10 46 Q5 45 7 39Z"/>
+     <path class="roof" d="M34 12 Q36 10 41 10 L63 10 Q67 10 70 15 L77 24 L25 24Z"/>
+     <path class="glass" d="M37 13 L48 13 L48 22 L28 22Z"/>
+     <path class="glass" d="M52 13 L63 13 Q66 13 68 17 L73 22 L52 22Z"/>
+     <path d="M14 31 L22 29 L21 34 L13 35Z" fill="#5a398e" opacity=".55"/>
+     <rect class="lamp" x="89" y="33" width="5" height="6" rx="2"/>
+     <rect x="8" y="36" width="5" height="5" rx="2" fill="#e9e7ff"/>
+    </svg>
+   </div>
+  </div>
+ </div>
+ <div class="scrubrow"><input id="scrub" type="range" min="0" max="8" step="0.01" value="0"><output id="tout">t = 0.00 s</output></div>
+ <div class="readout" id="readout"></div>
+</section>
+
+<div class="main">
+ <aside class="card controls">
+  <h2>تنظیم بازه‌های حرکت</h2>
+  <div class="x0row"><span>مکان آغازین x₀ (m)</span><input id="x0" type="number" min="-50" max="50" step="0.5" value="0"></div>
+  <div id="segments" class="segments"></div>
+  <div class="buttons">
+   <button id="reset">بازنشانی الگو</button>
+   <button id="play" class="primary">▶ پخش</button>
+  </div>
+  <p class="explain">مدت هر بازه برحسب ثانیه و سرعت آن برحسب متر بر ثانیه وارد می‌شود. بازه‌های متوالی‌اند و مکان در مرز آن‌ها پیوسته می‌ماند.</p>
+  <div class="warning"><b>نکتهٔ مهم:</b> تغییر ناگهانی سرعت، یک مدل ایده‌آل‌سازی‌شده است. در لحظهٔ تغییر سرعت، شتاب تعریف‌نشده است؛ شتاب درون هر بازه صفر است.</div>
+ </aside>
+
+ <main class="plots">
+  <section class="card">
+   <div class="chart">
+    <div class="charthead"><strong>نمودار مکان ـ زمان</strong><span>x ـ t</span></div>
+    <canvas id="cx"></canvas>
+   </div>
+   <div class="chart">
+    <div class="charthead"><strong>نمودار سرعت ـ زمان</strong><span>v ـ t</span></div>
+    <canvas id="cv"></canvas>
+   </div>
+   <div class="chart">
+    <div class="charthead"><strong>نمودار شتاب ـ زمان</strong><span>a ـ t</span></div>
+    <canvas id="ca"></canvas>
+   </div>
+   <table>
+    <thead><tr><th>بازه</th><th>زمان شروع تا پایان (s)</th><th>سرعت (m/s)</th><th>تندی (m/s)</th><th>تغییر مکان (m)</th></tr></thead>
+    <tbody id="summary"></tbody>
+   </table>
+  </section>
+ </main>
+</div>
+</div>
+<script>
+const presets=[
+ {name:'سکون',x0:0,d:[2,2,2,2],v:[0,0,0,0]},
+ {name:'سرعت ثابت مثبت',x0:0,d:[2,2,2,2],v:[2,2,2,2]},
+ {name:'سرعت ثابت منفی',x0:0,d:[2,2,2,2],v:[-2,-2,-2,-2]},
+ {name:'تندتر شدن',x0:0,d:[2,2,2,2],v:[0.7,1.4,2.2,3]},
+ {name:'کندتر شدن تا توقف',x0:0,d:[2,2,2,2],v:[3,2,1,0]},
+ {name:'حرکت، توقف، حرکت',x0:0,d:[2,2,2,2],v:[2,0,0,2]},
+ {name:'توقف و بازگشت',x0:0,d:[2,2,2,2],v:[2,0,0,-2]},
+ {name:'تغییر جهت بدون توقف زمانی',x0:0,d:[2,2,2,2],v:[2,1,-1,-2]}
+];
+let selected=0,state={...presets[0]},time=0,timer=null;
+const $=id=>document.getElementById(id);
+function buildControls(){
+ $('segments').innerHTML='';
+ for(let i=0;i<4;i++){
+  const box=document.createElement('div');box.className='segment';
+  box.innerHTML=`<div class="seghead"><strong>بازهٔ ${i+1}</strong><span class="badge" id="status${i}">—</span></div>
+   <div class="fields">
+    <div><label for="dur${i}">مدت بازه، Δt (s)</label><input id="dur${i}" type="number" min="0.25" max="10" step="0.25" value="${state.d[i]}"></div>
+    <div><label for="vel${i}">سرعت، v (m/s)</label><input id="vel${i}" type="number" min="-8" max="8" step="0.25" value="${state.v[i]}"></div>
+   </div><div class="segfoot" id="desc${i}"></div>`;
+  $('segments').appendChild(box);
+  ['dur','vel'].forEach(prefix=>{
+   $(prefix+i).addEventListener('change',()=>{
+    let val=+$(prefix+i).value;
+    if(!Number.isFinite(val))val=prefix==='dur'?2:0;
+    val=prefix==='dur'?Math.max(.25,Math.min(10,val)):Math.max(-8,Math.min(8,val));
+    $(prefix+i).value=val;state[prefix==='dur'?'d':'v'][i]=val;stop();time=Math.min(time,totalTime());draw();
+   });
+  });
+ }
+}
+function totalTime(){return state.d.reduce((a,b)=>a+b,0)}
+function calc(t){
+ let p=+$('x0').value||0,cur=0;
+ for(let i=0;i<4;i++){
+  let end=cur+state.d[i];
+  if(t<end-1e-9 || (i===3&&t<=end+1e-9)){
+   return {x:p+state.v[i]*(t-cur),v:state.v[i],a:0,index:i,local:t-cur,boundary:false};
+  }
+  p+=state.v[i]*state.d[i];cur=end;
+ }
+ return {x:p,v:state.v[3],a:0,index:3,local:state.d[3],boundary:false};
+}
+function ranges(){
+ let xs=[+$('x0').value||0],p=xs[0],times=[0],now=0,vs=[0];
+ for(let i=0;i<4;i++){p+=state.v[i]*state.d[i];now+=state.d[i];xs.push(p);vs.push(state.v[i])}
+ let xmin=Math.min(...xs),xmax=Math.max(...xs);if(xmax-xmin<1){xmin-=1;xmax+=1}else{let pad=(xmax-xmin)*.18;xmin-=pad;xmax+=pad}
+ let vmax=Math.max(1,...state.v.map(Math.abs))*1.25;
+ return {x:[xmin,xmax],v:[-vmax,vmax],a:[-1,1]};
+}
+function drawGraph(id,key,range){
+ const c=$(id),rect=c.getBoundingClientRect(),w=Math.max(300,rect.width),h=190,dpr=window.devicePixelRatio||1;
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+ const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ let total=totalTime(),L=48,R=12,TOP=12,BOT=26,pw=w-L-R,ph=h-TOP-BOT,[lo,hi]=range;
+ const X=t=>L+t/total*pw,Y=v=>TOP+(hi-v)/(hi-lo)*ph;
+ const col=key==='x'?'#236eaa':key==='v'?'#d17a1c':'#19845e';
+ ctx.font='10px Tahoma';ctx.strokeStyle='#e8edf2';ctx.lineWidth=1;
+ for(let j=0;j<=4;j++){
+  let y=TOP+j*ph/4,val=hi-j*(hi-lo)/4;
+  ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();
+  ctx.fillStyle='#66798b';ctx.textAlign='right';ctx.fillText(val.toFixed(1),L-6,y+3);
+ }
+ for(let j=0;j<=4;j++){
+  let q=total*j/4,x=X(q);ctx.beginPath();ctx.moveTo(x,TOP);ctx.lineTo(x,TOP+ph);ctx.stroke();
+  ctx.fillStyle='#66798b';ctx.textAlign='center';ctx.fillText(q.toFixed(1),x,h-7);
+ }
+ if(lo<0&&hi>0){ctx.strokeStyle='#9dadbb';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(L,Y(0));ctx.lineTo(w-R,Y(0));ctx.stroke()}
+ let t0=0,x0=+$('x0').value||0;
+ if(key==='x'){
+  ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(X(0),Y(x0));
+  for(let i=0;i<4;i++){t0+=state.d[i];x0+=state.v[i]*state.d[i];ctx.lineTo(X(t0),Y(x0))}
+  ctx.stroke();
+ }else if(key==='v'){
+  ctx.strokeStyle=col;ctx.lineWidth=2.5;let t=0;
+  for(let i=0;i<4;i++){let t1=t+state.d[i],y=Y(state.v[i]);ctx.beginPath();ctx.moveTo(X(t),y);ctx.lineTo(X(t1),y);ctx.stroke();
+   if(i<3){ctx.strokeStyle='#c44b46';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(X(t1),Y(state.v[i]));ctx.lineTo(X(t1),Y(state.v[i+1]));ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle=col;ctx.lineWidth=2.5;}
+   t=t1;
+  }
+ }else{
+  let t=0;ctx.strokeStyle=col;ctx.lineWidth=2.5;
+  for(let i=0;i<4;i++){let t1=t+state.d[i];ctx.beginPath();ctx.moveTo(X(t),Y(0));ctx.lineTo(X(t1),Y(0));ctx.stroke();t=t1}
+  // Red dashed markers denote instants where velocity jumps and acceleration is undefined.
+  t=0;for(let i=0;i<3;i++){t+=state.d[i];if(Math.abs(state.v[i+1]-state.v[i])>1e-9){ctx.strokeStyle='#c44b46';ctx.setLineDash([3,3]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(t),TOP+2);ctx.lineTo(X(t),TOP+ph);ctx.stroke();ctx.setLineDash([])}}
+  ctx.fillStyle='#c44b46';ctx.font='10px Tahoma';ctx.textAlign='left';ctx.fillText('خط‌چین: شتاب تعریف‌نشده',L+5,TOP+11);
+ }
+ // Common-time cursor
+ let xx=X(Math.min(time,total));ctx.strokeStyle='#526b80';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(xx,TOP);ctx.lineTo(xx,TOP+ph);ctx.stroke();ctx.setLineDash([]);
+ let q=calc(time),value=q[key];if(key==='a'&&[1,2,3].some(i=>Math.abs(time-state.d.slice(0,i).reduce((a,b)=>a+b,0))<1e-7&&Math.abs(state.v[i]-state.v[i-1])>1e-9))return;
+ if(Number.isFinite(value)){ctx.fillStyle=col;ctx.beginPath();ctx.arc(xx,Y(Math.max(lo,Math.min(hi,value))),4,0,Math.PI*2);ctx.fill()}
+}
+let rulerBoundsKey='';
+function updateRuler(q){
+ let positions=[+$('x0').value||0],p=positions[0];
+ for(let i=0;i<4;i++){p+=state.v[i]*state.d[i];positions.push(p)}
+ let min=Math.floor(Math.min(...positions))-1,max=Math.ceil(Math.max(...positions))+1;
+ if(max-min<8){let mid=(min+max)/2;min=Math.floor(mid-4);max=min+8}
+ let span=max-min,pxPerMeter=72,key=min+':'+max;
+ if(key!==rulerBoundsKey){
+  rulerBoundsKey=key;
+  $('rulerInner').style.width=(span*pxPerMeter)+'px';
+  let ticks='';
+  for(let m=min;m<=max;m++){
+   let left=(m-min)*pxPerMeter;
+   ticks+=`<div class="tick major" style="left:${left}px"></div><div class="tick-label" style="left:${left}px">${m}</div>`;
+  }
+  $('ticks').innerHTML=ticks;
+ }
+ let carLeft=(q.x-min)*pxPerMeter;
+ $('car').style.left=carLeft+'px';
+ $('car').classList.toggle('reverse',q.v<0);
+ let view=$('rulerViewport');
+ if(carLeft < view.scrollLeft+45 || carLeft > view.scrollLeft+view.clientWidth-45){
+  view.scrollLeft=Math.max(0,carLeft-view.clientWidth/2);
+ }
+}
+function draw(){
+ let total=totalTime();time=Math.max(0,Math.min(total,time));let r=ranges();
+ drawGraph('cx','x',r.x);drawGraph('cv','v',r.v);drawGraph('ca','a',r.a);
+ $('scrub').max=total;$('scrub').value=time;$('tout').textContent='t = '+time.toFixed(2)+' s';
+ let q=calc(time),speed=Math.abs(q.v),label=q.v>0?'جهت مثبت':q.v<0?'جهت منفی':'ساکن';
+ $('readout').innerHTML=`x = ${q.x.toFixed(2)} m &nbsp; | &nbsp; v = ${q.v.toFixed(2)} m/s &nbsp; | &nbsp; تندی = ${speed.toFixed(2)} m/s &nbsp; | &nbsp; ${label}`;
+ updateRuler(q);
+ let t=0,p=+$('x0').value||0,tbody='';
+ for(let i=0;i<4;i++){let end=t+state.d[i],dx=state.v[i]*state.d[i],dir=state.v[i]>0?'مثبت':state.v[i]<0?'منفی':'سکون';
+  tbody+=`<tr><td>${i+1}</td><td class="ltr">${t.toFixed(2)} – ${end.toFixed(2)}</td><td class="ltr">${state.v[i].toFixed(2)}</td><td class="ltr">${Math.abs(state.v[i]).toFixed(2)}</td><td class="ltr">${dx.toFixed(2)}</td></tr>`;
+  $('status'+i).textContent=dir;$('desc'+i).textContent=`پایان بازه: x = ${(p+dx).toFixed(2)} m`;
+  p+=dx;t=end;
+ }
+ $('summary').innerHTML=tbody;
+}
+function setPreset(i){
+ stop();selected=i;state={...presets[i],d:[...presets[i].d],v:[...presets[i].v]};time=0;
+ $('x0').value=state.x0;buildControls();
+ document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('active',+b.dataset.preset===i));
+ draw();
+}
+function stop(){if(timer){clearInterval(timer);timer=null}$('play').textContent='▶ پخش'}
+$('presets').addEventListener('click',e=>{let b=e.target.closest('button[data-preset]');if(b)setPreset(+b.dataset.preset)});
+$('x0').addEventListener('change',()=>{let n=+$('x0').value;if(!Number.isFinite(n))n=0;n=Math.max(-50,Math.min(50,n));$('x0').value=n;draw()});
+$('scrub').addEventListener('input',e=>{stop();time=+e.target.value;draw()});
+$('play').onclick=()=>{
+ if(timer){stop();return}
+ if(time>=totalTime())time=0;
+ $('play').textContent='Ⅱ توقف';
+ timer=setInterval(()=>{time+=.035;if(time>=totalTime()){time=totalTime();draw();stop();return}draw()},35);
+};
+$('reset').onclick=()=>setPreset(selected);
+window.addEventListener('resize',()=>{rulerBoundsKey='';draw()});
+setPreset(0);
+</script>
+</body>
+</html>
